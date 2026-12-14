@@ -785,7 +785,7 @@ function isPrestigeEligible(userPrestige: number, field: { prestige: number }[])
   return userPrestige >= minFieldPrestige - PRESTIGE_GRACE_MARGIN;
 }
 
-export function getPreseasonTournaments(state: WorldState): { editable: boolean; userDivision: string | null; tournaments: PreseasonTournamentBoardEntry[] } {
+export function getPreseasonTournaments(state: WorldState): { editable: boolean; userDivision: string | null; userTeamId: string | null; tournaments: PreseasonTournamentBoardEntry[] } {
   const userTeamId = state.save.coachTeamId;
   const userTeam = userTeamId ? state.teams.find((t) => t.id === userTeamId) : undefined;
   const seasonYear = state.save.currentSeasonYear;
@@ -833,7 +833,7 @@ export function getPreseasonTournaments(state: WorldState): { editable: boolean;
 
   boardOut.sort((a, b) => (TIER_RANK[a.tier ?? ""] ?? 3) - (TIER_RANK[b.tier ?? ""] ?? 3));
 
-  return { editable: state.save.currentPhase === "PRESEASON", userDivision: userTeam?.division ?? null, tournaments: boardOut };
+  return { editable: state.save.currentPhase === "PRESEASON", userDivision: userTeam?.division ?? null, userTeamId: userTeam?.id ?? null, tournaments: boardOut };
 }
 
 // Swaps a team's non-conference slate (including any preseason tournament

@@ -131,12 +131,14 @@ export async function advanceOneDay(saveGameId: string): Promise<AdvanceResult> 
         const oppTeam = isHome ? myGameToday.awayTeam : myGameToday.homeTeam;
         const myScore = (isHome ? myGameToday.homeScore : myGameToday.awayScore) ?? 0;
         const oppScore = (isHome ? myGameToday.awayScore : myGameToday.homeScore) ?? 0;
-        const headCoach = await prisma.coach.findUnique({ where: { id: myTeam.headCoachId! }, select: { legalityReputation: true } });
+        const headCoach = await prisma.coach.findUnique({ where: { id: myTeam.headCoachId! }, select: { legalityReputation: true, yearsAtCurrentJob: true } });
         const [pairA, pairB] = sortedPair(myTeam.id, oppTeam.id);
         const rivalry = await prisma.rivalry.findFirst({ where: { saveGameId, teamAId: pairA, teamBId: pairB, active: true } });
 
+        // This season only — otherwise a new coach's first loss could be reported
+        // as a streak that includes the previous staff's games.
         const recentGames = await prisma.game.findMany({
-          where: { saveGameId, isPlayed: true, OR: [{ homeTeamId: save.coachTeamId }, { awayTeamId: save.coachTeamId }] },
+          where: { saveGameId, seasonYear, isPlayed: true, OR: [{ homeTeamId: save.coachTeamId }, { awayTeamId: save.coachTeamId }] },
           orderBy: { date: "desc" },
           take: 15,
         });
@@ -155,6 +157,7 @@ export async function advanceOneDay(saveGameId: string): Promise<AdvanceResult> 
           winStreak, lossStreak, isTournament: myGameToday.tournamentId !== null,
           isRivalry: !!rivalry, rivalryIntensity: rivalry?.intensity,
           legalityReputation: headCoach?.legalityReputation ?? 75,
+          firstSeasonAtSchool: (headCoach?.yearsAtCurrentJob ?? 0) === 0,
         };
         ev = maybeGenerateMediaInterview(rng, mediaCtx);
       }
@@ -168,12 +171,16 @@ export async function advanceOneDay(saveGameId: string): Promise<AdvanceResult> 
         const phase: EventContext["phase"] = save.currentPhase === "OFFSEASON" ? "OFFSEASON" : "IN_SEASON";
         const coachTeam = await prisma.team.findUnique({
           where: { id: save.coachTeamId },
-          select: { headCoach: { select: { archetype: true, background: true } } },
+          select: { headCoach: { select: { archetype: true, background: true, yearsAtCurrentJob: true } } },
+        });
+        const gamesCoachedThisSeason = await prisma.game.count({
+          where: { saveGameId, seasonYear, isPlayed: true, OR: [{ homeTeamId: save.coachTeamId }, { awayTeamId: save.coachTeamId }] },
         });
         const ctx: EventContext = {
           teamId: save.coachTeamId, players: rosterPlayers, chemistry, phase, recentWinPct: 0.5,
           coachArchetype: coachTeam?.headCoach?.archetype ?? null,
           coachBackground: coachTeam?.headCoach?.background ?? null,
+          newToProgram: (coachTeam?.headCoach?.yearsAtCurrentJob ?? 0) === 0 && gamesCoachedThisSeason === 0,
         };
         ev = maybeGenerateEvent(rng, ctx);
       }

@@ -103,8 +103,10 @@ export function advanceOneDay(state: WorldState): AdvanceResult {
         const [pairA, pairB] = sortedPair(myTeam.id, oppTeam.id);
         const rivalry = state.rivalries.find((r) => r.teamAId === pairA && r.teamBId === pairB && r.active);
 
+        // This season only — otherwise a new coach's first loss could be reported
+        // as a streak that includes the previous staff's games.
         const recentGames = state.games
-          .filter((g) => g.isPlayed && (g.homeTeamId === state.save.coachTeamId || g.awayTeamId === state.save.coachTeamId))
+          .filter((g) => g.seasonYear === seasonYear && g.isPlayed && (g.homeTeamId === state.save.coachTeamId || g.awayTeamId === state.save.coachTeamId))
           .sort((a, b) => b.date.getTime() - a.date.getTime())
           .slice(0, 15);
         let winStreak = 0, lossStreak = 0;
@@ -122,6 +124,7 @@ export function advanceOneDay(state: WorldState): AdvanceResult {
           winStreak, lossStreak, isTournament: myGameToday.tournamentId !== null,
           isRivalry: !!rivalry, rivalryIntensity: rivalry?.intensity,
           legalityReputation: headCoach?.legalityReputation ?? 75,
+          firstSeasonAtSchool: (headCoach?.yearsAtCurrentJob ?? 0) === 0,
         };
         ev = maybeGenerateMediaInterview(rng, mediaCtx);
       }
@@ -134,10 +137,14 @@ export function advanceOneDay(state: WorldState): AdvanceResult {
         const phase: EventContext["phase"] = state.save.currentPhase === "OFFSEASON" ? "OFFSEASON" : "IN_SEASON";
         const coachTeam = state.teams.find((t) => t.id === state.save.coachTeamId);
         const coach = coachTeam ? state.coaches.find((c) => c.id === coachTeam.headCoachId) : undefined;
+        const gamesCoachedThisSeason = state.games.filter(
+          (g) => g.seasonYear === seasonYear && g.isPlayed && (g.homeTeamId === state.save.coachTeamId || g.awayTeamId === state.save.coachTeamId),
+        ).length;
         const ctx: EventContext = {
           teamId: state.save.coachTeamId, players: rosterPlayers, chemistry, phase, recentWinPct: 0.5,
           coachArchetype: coach?.archetype ?? null,
           coachBackground: coach?.background ?? null,
+          newToProgram: (coach?.yearsAtCurrentJob ?? 0) === 0 && gamesCoachedThisSeason === 0,
         };
         ev = maybeGenerateEvent(rng, ctx);
       }

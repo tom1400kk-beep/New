@@ -11,6 +11,10 @@ export interface EventContext {
   recentWinPct: number;
   coachArchetype?: string | null;
   coachBackground?: string | null;
+  // True until the coach has actually coached a game at this school — no
+  // established roles, rotation, or track record yet, so events that assume
+  // one (e.g. "frustrated about their role") are reframed around the new staff.
+  newToProgram?: boolean;
 }
 
 export interface EventOption {
@@ -184,6 +188,34 @@ const TEMPLATES: Template[] = [
     },
     generate: (rng, ctx) => {
       const p = pickWeightedPlayer(rng, ctx.players, true)!;
+      if (ctx.newToProgram) {
+        return {
+          type: "TRANSFER_REQUEST",
+          title: `${p.firstName} ${p.lastName} is unsure about the coaching change`,
+          description: `${p.firstName} ${p.lastName} was recruited by the previous staff and isn't sure how they fit in your system. They're quietly looking at the transfer portal.`,
+          playerId: p.id,
+          options: [
+            {
+              id: "promise",
+              label: "Promise them a featured role",
+              description: "Lock them in before you've seen them play. Keeps them, but teammates notice who got promises.",
+              effects: { chemistryDelta: -3, playerCharacterDelta: 4 },
+            },
+            {
+              id: "talk",
+              label: "Sell them on your vision",
+              description: "Explain how you plan to use them, no guarantees. Moderate chance it works.",
+              effects: { playerCharacterDelta: rng() < 0.5 ? 6 : -2, teamPerceptionDelta: 1 },
+            },
+            {
+              id: "let_go",
+              label: "Release them",
+              description: "Let them find a better fit and open a scholarship for your own recruit.",
+              effects: { removePlayer: true, chemistryDelta: 1 },
+            },
+          ],
+        };
+      }
       return {
         type: "TRANSFER_REQUEST",
         title: `${p.firstName} ${p.lastName} is unhappy`,
@@ -251,10 +283,12 @@ const TEMPLATES: Template[] = [
     phase: "ANY",
     baseWeight: 4,
     weightModifier: () => 1,
-    generate: () => ({
+    generate: (_rng, ctx) => ({
       type: "BOOSTER_DEMAND",
-      title: "Booster pressure",
-      description: "A major NIL booster is pushing you to give their favorite recruit more minutes than the rotation calls for.",
+      title: ctx.newToProgram ? "A booster wants a word with the new coach" : "Booster pressure",
+      description: ctx.newToProgram
+        ? "A major NIL booster welcomed you to campus — then made it clear they expect their favorite player to start once the season opens."
+        : "A major NIL booster is pushing you to give their favorite recruit more minutes than the rotation calls for.",
       playerId: null,
       options: [
         {

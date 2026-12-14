@@ -92,6 +92,7 @@ preseasonTournamentsRouter.get("/saves/:id/preseason-tournaments", async (req, r
   res.json({
     editable: save.currentPhase === "PRESEASON",
     userDivision: userTeam?.division ?? null,
+    userTeamId: userTeam ? userTeamId : null,
     tournaments: boardOut,
   });
 });

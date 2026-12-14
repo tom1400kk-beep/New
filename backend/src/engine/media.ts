@@ -19,6 +19,7 @@ export interface MediaContext {
   isRivalry?: boolean;
   rivalryIntensity?: number; // 1-100, only meaningful when isRivalry is true
   legalityReputation: number;
+  firstSeasonAtSchool?: boolean; // reporters frame struggles as "how long is the rebuild" rather than job security
 }
 
 // How big a program's media footprint is — blue-bloods get chased down after
@@ -96,6 +97,19 @@ function generateForCategory(category: MediaCategory, ctx: MediaContext): Genera
         ],
       };
     case "LOSS_STREAK":
+      if (ctx.firstSeasonAtSchool) {
+        return {
+          type: "MEDIA_LOSS_STREAK",
+          title: `${ctx.lossStreak} losses in a row`,
+          description: `It's your first season here, so nobody's calling for your job yet — but reporters want to know how long the rebuild is going to take.`,
+          playerId: null,
+          options: [
+            opt("confident", "\"We'll turn it around this year\"", "Set a short timeline publicly.", { localPerceptionDelta: 2, hotSeatDelta: 1, adRelationshipDelta: 1 }),
+            opt("patience", "Ask for patience", "Make it clear this is a multi-year build.", { teamPerceptionDelta: 2, localPerceptionDelta: -1, hotSeatDelta: -1 }),
+            opt("honest", "Be honest about the roster", "Admit the team you inherited isn't good enough yet.", { teamPerceptionDelta: -3, nationalPerceptionDelta: -1, adRelationshipDelta: -1 }),
+          ],
+        };
+      }
       return {
         type: "MEDIA_LOSS_STREAK",
         title: `${ctx.lossStreak} losses in a row`,

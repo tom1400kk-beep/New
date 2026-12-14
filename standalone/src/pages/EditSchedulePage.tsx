@@ -160,6 +160,10 @@ function PreseasonTournamentsSection() {
   const isD1 = data.userDivision === "D1";
   const mine = data.tournaments.filter((t: any) => t.userTeamIn);
 
+  if (data.userDivision === "D3") {
+    return <D3EventsView data={data} mine={mine} busy={busy} onDecline={leave} />;
+  }
+
   return (
     <div>
       <p className="text-muted">
@@ -222,6 +226,74 @@ function PreseasonTournamentsSection() {
         </table>
         {data.tournaments.length === 0 && <p>No preseason events generated for this season.</p>}
       </div>
+    </div>
+  );
+}
+
+// D3 programs don't pick events — they're auto-assigned to one or two small
+// regional ones — so the nationwide comparison table is mostly noise. Show
+// just the user's own event(s) up front, with everything else on request.
+function D3EventsView({ data, mine, busy, onDecline }: { data: any; mine: any[]; busy: boolean; onDecline: (id: string) => void }) {
+  const [showAll, setShowAll] = useState(false);
+
+  return (
+    <div>
+      <h2>Your Early-Season Events</h2>
+      <p className="text-muted">
+        These are set for you each season and stay close to home.
+        {mine.some((t) => t.canDecline) && " A bonus second event can be declined if you'd rather keep those dates open."}
+        {!data.editable && " The schedule is locked now that the season has started."}
+      </p>
+
+      {mine.length === 0 && <p className="text-muted">You're not in any early-season events this year.</p>}
+
+      {mine.map((t: any) => {
+        const opponents = t.field.filter((f: any) => f.teamId !== data.userTeamId);
+        return (
+          <div className="card" key={t.tournamentId} style={{ marginBottom: 12 }}>
+            <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
+              <strong>{t.name}</strong>
+              {data.editable && t.canDecline && (
+                <button className="secondary" disabled={busy} onClick={() => onDecline(t.tournamentId)}>Decline</button>
+              )}
+            </div>
+            <p className="text-muted" style={{ margin: "4px 0 8px" }}>
+              {[t.location, FORMAT_LABELS[t.format] ?? t.format, t.canDecline ? "bonus event" : null].filter(Boolean).join(" · ")}
+            </p>
+            <div>
+              <span className="text-muted">Opponents: </span>
+              {opponents.map((f: any, i: number) => (
+                <span key={f.teamId}>{i > 0 && ", "}<TeamLink teamId={f.teamId} name={f.name} /></span>
+              ))}
+            </div>
+          </div>
+        );
+      })}
+
+      {data.tournaments.length > mine.length && (
+        <button className="secondary" onClick={() => setShowAll((s) => !s)}>
+          {showAll ? "Hide other D3 events" : `Show all ${data.tournaments.length} D3 events`}
+        </button>
+      )}
+
+      {showAll && (
+        <div className="card" style={{ overflowX: "auto", marginTop: 12 }}>
+          <table>
+            <thead>
+              <tr><th>Event</th><th>Location</th><th>Teams</th></tr>
+            </thead>
+            <tbody>
+              {data.tournaments.map((t: any) => (
+                <tr key={t.tournamentId} style={t.userTeamIn ? { background: "rgba(80, 160, 80, 0.12)" } : undefined}>
+                  <td>{t.name}</td>
+                  <td className="text-muted">{t.location ?? "—"}</td>
+                  <td className="text-muted">{t.field.length}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </div>
   );
 }
