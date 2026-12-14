@@ -301,7 +301,10 @@ export function getPendingEvents(state: WorldState) {
   return state.events
     .filter((e) => e.status === "PENDING")
     .sort((a, b) => b.date.getTime() - a.date.getTime())
-    .map((e) => ({ ...e, options: JSON.parse(e.optionsJson) as EventOption[] }));
+    .map((e) => {
+      const p = e.playerId ? state.players.find((pl) => pl.id === e.playerId) : undefined;
+      return { ...e, playerName: p ? `${p.firstName} ${p.lastName}` : null, options: JSON.parse(e.optionsJson) as EventOption[] };
+    });
 }
 
 export function resolveEvent(state: WorldState, eventId: string, optionId: string) {

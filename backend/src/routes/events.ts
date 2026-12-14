@@ -8,7 +8,14 @@ export const eventsRouter = Router();
 
 eventsRouter.get("/saves/:id/events/pending", async (req, res) => {
   const events = await prisma.gameEvent.findMany({ where: { saveGameId: req.params.id, status: "PENDING" }, orderBy: { date: "desc" } });
-  res.json(events.map((e) => ({ ...e, options: JSON.parse(e.optionsJson) as EventOption[] })));
+  const playerIds = events.map((e) => e.playerId).filter((x): x is string => !!x);
+  const players = await prisma.player.findMany({ where: { id: { in: playerIds } }, select: { id: true, firstName: true, lastName: true } });
+  const nameById = new Map(players.map((p) => [p.id, `${p.firstName} ${p.lastName}`]));
+  res.json(events.map((e) => ({
+    ...e,
+    playerName: e.playerId ? nameById.get(e.playerId) ?? null : null,
+    options: JSON.parse(e.optionsJson) as EventOption[],
+  })));
 });
 
 eventsRouter.post("/saves/:id/events/:eventId/resolve", async (req, res) => {

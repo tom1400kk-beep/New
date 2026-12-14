@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { api } from "../api";
 import { useSave } from "../SaveContext";
+import PlayerLink from "../components/PlayerLink";
 
 type PositionKey = "pg" | "sg" | "sf" | "pf" | "c";
 
@@ -153,7 +154,7 @@ export default function DepthChartPage() {
             <div key={id} style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 6 }}>
               <span style={{ width: 20 }}>{i + 1}.</span>
               <span style={{ flex: 1 }}>
-                {p.name} — {p.position} — OVR {p.overall}
+                <PlayerLink playerId={p.playerId} name={p.name} /> — {p.position} — OVR {p.overall}
                 {statusSuffix(p)}
               </span>
               <button className="secondary" onClick={() => moveBench(i, -1)} disabled={i === 0}>↑</button>

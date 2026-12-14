@@ -6,6 +6,16 @@ import TeamLink from "../components/TeamLink";
 import PlayerLink from "../components/PlayerLink";
 import ADLink from "../components/ADLink";
 
+// Event titles/descriptions embed the player's name as plain text — swap each
+// occurrence for a clickable profile link.
+function withPlayerLinks(text: string, playerId: string | null, playerName: string | null) {
+  if (!playerId || !playerName || !text.includes(playerName)) return text;
+  const parts = text.split(playerName);
+  return parts.map((part, i) => (
+    <span key={i}>{part}{i < parts.length - 1 && <PlayerLink playerId={playerId} name={playerName} />}</span>
+  ));
+}
+
 function fmtDate(d: string) {
   return new Date(d).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
 }
@@ -392,8 +402,8 @@ export default function DashboardPage() {
           <h3>Needs Your Attention</h3>
           {events.map((ev) => (
             <div key={ev.id} style={{ marginBottom: 12 }}>
-              <strong>{ev.title}</strong>
-              <p>{ev.description}</p>
+              <strong>{withPlayerLinks(ev.title, ev.playerId, ev.playerName)}</strong>
+              <p>{withPlayerLinks(ev.description, ev.playerId, ev.playerName)}</p>
               <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
                 {ev.options.map((opt: any) => (
                   <button key={opt.id} className="secondary" title={opt.description} onClick={() => resolveEvent(ev.id, opt.id)}>
